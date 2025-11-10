@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>LeakTrace · Vendor Attribution Dashboard</title>
+
+    <style>
+        :root {
+            --bg-page: radial-gradient(circle at 20% 20%, #1e293b 0%, #0f172a 60%);
+            --panel-bg: rgba(15,23,42,0.6);
+            --panel-border: rgba(255,255,255,0.07);
+            --panel-shadow: 0 30px 80px rgba(0,0,0,.8);
+            --radius-xl: 1.25rem;
+            --radius-lg: 0.75rem;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59,130,246,.4);
+            --text-primary: #f8fafc;
+            --text-dim: #94a3b8;
+            --text-muted: #475569;
+            --shell-bg: #0a0f1c;
+            --shell-text: #a7f3d0;
+            --shell-border: rgba(0,0,0,.7);
+            --shell-shadow-inner: inset 0 0 40px rgba(0,0,0,.8);
+            --shell-shadow-outer: 0 30px 80px rgba(0,0,0,.9);
+            --badge-bg: rgba(148,163,184,.12);
+            --badge-text: #cbd5e1;
+            --badge-border: rgba(148,163,184,.3);
+            --success-bg: rgba(16,185,129,.12);
+            --success-text: #6ee7b7;
+            --danger-text: #f87171;
+            --table-bg: rgba(15,23,42,0.4);
+            --table-border: rgba(255,255,255,.07);
+            --table-head: #64748b;
+            --row-alt: rgba(255,255,255,0.02);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg-page);
+            background-color: #0f172a;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            line-height: 1.4;
+        }
+
+        /* Top nav header */
+        .topnav {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto 2rem auto;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            color: var(--text-primary);
+            font-size: .8rem;
+            line-height: 1.4;
+            background: rgba(15,23,42,0.4);
+            border: 1px solid rgba(255,255,255,.07);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 30px 80px rgba(0,0,0,.8);
+            padding: .75rem 1rem;
+            backdrop-filter: blur(16px) saturate(140%);
+            -webkit-backdrop-filter: blur(16px) saturate(140%);
+        }
+        .brand {
+            display:flex;
+            flex-direction:row;
+            align-items:flex-start;
+            gap:.5rem;
+        }
+        .brand-name {
+            font-size:.8rem;
+            font-weight:600;
+            color:#fff;
+        }
+        .brand-env {
+            font-size:.7rem;
+            font-weight:500;
+            background:rgba(59,130,246,.12);
+            color:var(--accent);
+            border-radius:.5rem;
+            padding:.2rem .5rem;
+            border:1px solid rgba(59,130,246,.4);
+            line-height:1.2;
+        }
+        .brand-meta {
+            color:var(--text-dim);
+            font-size:.7rem;
+        }
+        @media (max-width: 900px){
+            .topnav { flex-direction:column; gap:.5rem; }
+        }
+
+        /* Two-column main shell */
+        .app-shell {
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: minmax(320px, 1fr) minmax(360px, 1fr);
+            gap: 2rem;
+        }
+        @media (max-width: 900px) {
+            .app-shell {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Panels */
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            box-shadow: var(--panel-shadow);
+            border-radius: var(--radius-xl);
+            padding: 1.5rem 1.5rem 1rem;
+            backdrop-filter: blur(20px) saturate(140%);
+            -webkit-backdrop-filter: blur(20px) saturate(140%);
+            position: relative;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .title-block h1 {
+            margin: 0;
+            font-size: 1rem;
+            line-height: 1.4;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+        .title-block h1 .dot {
+            width: .5rem;
+            height: .5rem;
+            background: #10b981;
+            border-radius: 999px;
+            box-shadow: 0 0 12px #10b981, 0 0 40px #10b981;
+            flex-shrink: 0;
+        }
+        .title-block .subtitle {
+            font-size: .8rem;
+            color: var(--text-dim);
+            font-weight: 400;
+            line-height: 1.4;
+            max-width: 50ch;
+        }
+
+        .meta-block {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            border-radius: .75rem;
+            border: 1px solid var(--badge-border);
+            background-color: var(--badge-bg);
+            color: var(--badge-text);
+            font-size: .7rem;
+            font-weight: 500;
+            line-height: 1.2;
+            padding: .4rem .6rem;
+        }
+        .badge .dot-green {
+            width: .45rem;
+            height: .45rem;
+            border-radius: 999px;
+            background: #10b981;
+            box-shadow: 0 0 8px #10b981;
+        }
+
+        .headline {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: .8rem;
+            text-transform: uppercase;
+            letter-spacing: .03em;
+            margin-bottom: .5rem;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+        .accent-pill {
+            background: rgba(59,130,246,.12);
+            border-radius: 999px;
+            border: 1px solid rgba(59,130,246,.4);
+            color: var(--accent);
+            font-size: .7rem;
+            line-height: 1.2;
+            font-weight: 500;
+            padding: .25rem .5rem;
+        }
+
+        .flow-text {
+            font-size: .8rem;
+            color: var(--text-dim);
+            line-height: 1.5;
+            margin: 0 0 1rem;
+            white-space: pre-line;
+        }
+
+        .actions-row {
+            display: flex;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: .75rem;
+            margin-top: 1rem;
+            margin-bottom: .5rem;
+        }
+
+        .run-btn {
+            background: var(--accent);
+            color: #fff;
+            font-size: .9rem;
+            line-height: 1.2;
+            font-weight: 600;
+            border: 0;
+            border-radius: var(--radius-lg);
+            padding: .75rem 1rem;
+            box-shadow: 0 25px 60px var(--accent-glow);
+            cursor: pointer;
+            min-width: 160px;
+            text-align: center;
+        }
+        .run-btn:active {
+            transform: scale(.98);
+        }
+
+        .legal-note {
+            font-size: .7rem;
+            line-height: 1.4;
+            color: var(--text-muted);
+            max-width: 42ch;
+        }
+
+        /* Output shell */
+        .shell {
+            background: var(--shell-bg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--shell-border);
+            box-shadow: var(--shell-shadow-inner), var(--shell-shadow-outer);
+            color: var(--shell-text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: .8rem;
+            line-height: 1.4;
+            padding: 1rem 1rem 1.25rem;
+            min-height: 240px;
+            max-height: 360px;
+            overflow-x: auto;
+            overflow-y: auto;
+            white-space: pre;
+        }
+
+        .status-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+            margin-top: .75rem;
+        }
+        .status-pill {
+            background: var(--success-bg);
+            border-radius: var(--radius-lg);
+            color: var(--success-text);
+            font-size: .7rem;
+            line-height: 1.2;
+            font-weight: 500;
+            padding: .4rem .6rem;
+            border: 1px solid rgba(16,185,129,.4);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .mini-meta {
+            font-size: .7rem;
+            line-height: 1.4;
+            color: var(--text-dim);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        /* Table for recent sends */
+        .table-card {
+            margin-top: 2rem;
+        }
+
+        .table-headline {
+            font-size: .8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: .5rem;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: .5rem;
+        }
+        .table-headline span.subtle {
+            font-size: .7rem;
+            font-weight: 400;
+            color: var(--text-dim);
+        }
+
+        .table-scroll {
+            background: var(--table-bg);
+            border: 1px solid var(--table-border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 30px 80px rgba(0,0,0,.8);
+            overflow-x: auto;
+            max-height: 200px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 480px;
+            border-collapse: collapse;
+            font-size: .75rem;
+            line-height: 1.4;
+            color: var(--text-primary);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+        thead {
+            position: sticky;
+            top: 0;
+            background: rgba(15,23,42,0.8);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        thead th {
+            text-align: left;
+            font-weight: 500;
+            color: var(--table-head);
+            padding: .5rem .75rem;
+            border-bottom: 1px solid var(--table-border);
+            font-size: .7rem;
+        }
+        tbody td {
+            padding: .5rem .75rem;
+            border-bottom: 1px solid rgba(255,255,255,.03);
+            vertical-align: top;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+        tbody tr:nth-child(even) {
+            background: var(--row-alt);
+        }
+
+    </style>
+</head>
+<body>
+
+<header class="topnav">
+    <div class="brand">
+        <div class="brand-name">LeakTrace</div>
+        <div class="brand-env">internal trace check</div>
+    </div>
+</header>
+
+<div class="app-shell">
+
+    <!-- LEFT PANEL: Trace Check -->
+    <section class="panel">
+        <div class="panel-header">
+            <div class="title-block">
+                <h1><span class="dot"></span> Vendor Attribution</h1>
+                <div class="subtitle">
+                    We watermark outbound customer data per vendor (for example,
+                    <code>support-analytics-prod</code>). If that data leaks, we can prove
+                    which vendor leaked it.
+                </div>
+            </div>
+
+            <div class="meta-block">
+                <div class="badge"><span class="dot-green"></span>running</div>
+                <div class="badge">Java&nbsp;21</div>
+                <div class="badge">Spring&nbsp;Boot&nbsp;3</div>
+                <div class="badge">Ed25519</div>
+            </div>
+        </div>
+
+        <div class="headline">
+            Trace Check
+            <span class="accent-pill">Evidence Flow</span>
+        </div>
+
+        <p class="flow-text">
+            1. Build a mock customer record (Jan Kowalski, PL, enterprise tier)
+            2. Send it to vendor "support-analytics-prod"
+            3. Inject a signed watermark (_lt) that ties that data to that vendor
+            4. Capture exactly what the vendor received
+            5. Verify attribution (/verify) and expose a public key for proof
+        </p>
+
+        <div class="actions-row">
+            <button class="run-btn" id="runBtn">▶ Run Trace Check</button>
+            <div class="legal-note">
+                Local only. No external network.
+                This is what security / legal would use if something leaked.
+            </div>
+        </div>
+
+        <div class="shell" id="outputBox">
+            Press "Run Trace Check" to simulate sending Jan Kowalski's record to
+            support-analytics-prod, then verify we can attribute that data to that vendor.
+        </div>
+
+        <div class="status-row" id="statusRow" style="display:none;">
+            <div class="status-pill" id="statusOk">OK</div>
+            <div class="status-pill" id="statusVendor">vendor: —</div>
+            <div class="status-pill" id="statusSigned">signed ✔</div>
+            <div class="mini-meta" id="statusReqId"></div>
+        </div>
+    </section>
+
+    <!-- RIGHT PANEL: Recent Sends -->
+    <section class="panel">
+        <div class="table-card">
+            <div class="table-headline">
+                <div>
+                    Recent Sends
+                </div>
+                <span class="subtle">
+          Partner: <code>support-analytics-prod</code> • showing last 50
+        </span>
+            </div>
+
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ts</th>
+                        <th>status</th>
+                        <th>requestId</th>
+                        <th>digest (sha256)</th>
+                    </tr>
+                    </thead>
+                    <tbody id="auditBody">
+                    <tr><td colspan="4" style="color:var(--text-dim);padding:.75rem;">(no data yet)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<script>
+    (function () {
+        const btn = document.getElementById('runBtn');
+        const box = document.getElementById('outputBox');
+        const row = document.getElementById('statusRow');
+        const pillOk = document.getElementById('statusOk');
+        const pillVendor = document.getElementById('statusVendor');
+        const pillSigned = document.getElementById('statusSigned');
+        const reqId = document.getElementById('statusReqId');
+        const auditBody = document.getElementById('auditBody');
+
+        console.log("[LeakTrace] dashboard loaded");
+
+        // fetch and render audit log rows
+        async function refreshAudit() {
+            try {
+                const res = await fetch('/api/v1/audit/search?partner=support-analytics-prod', {
+                    headers: {
+                        'X-Admin-Key': 'dev-admin-key'
+                    }
+                });
+
+                if (!res.ok) {
+                    auditBody.innerHTML =
+                        `<tr><td colspan="4" style="color:#f87171;padding:.75rem;">audit error: ${res.status} ${res.statusText}</td></tr>`;
+                    return;
+                }
+
+                const data = await res.json();
+
+                if (!Array.isArray(data) || data.length === 0) {
+                    auditBody.innerHTML =
+                        `<tr><td colspan="4" style="color:var(--text-dim);padding:.75rem;">(no recent sends)</td></tr>`;
+                    return;
+                }
+
+                auditBody.innerHTML = data.map(rec => {
+                    const ts = rec.ts || "";
+                    const status = rec.status || "";
+                    const rid = rec.requestId || "";
+                    const digest = rec.digest || "";
+
+                    const statusClass = Number(status) >= 200 && Number(status) < 300
+                        ? "td-status-ok"
+                        : "td-status-bad";
+
+                    return `
+          <tr>
+            <td>${ts}</td>
+            <td class="${statusClass}">${status}</td>
+            <td>${rid}</td>
+            <td>${digest}</td>
+          </tr>
+        `;
+                }).join("");
+            } catch (err) {
+                auditBody.innerHTML =
+                    `<tr><td colspan="4" style="color:#f87171;padding:.75rem;">audit fetch failed: ${err}</td></tr>`;
+            }
+        }
+
+        // click handler for trace check
+        btn.addEventListener('click', async () => {
+            box.textContent = 'Running trace check...';
+            row.style.display = "none";
+
+            try {
+                const res = await fetch('/api/v1/simulate/leak-flow', {
+                    method: 'POST'
+                });
+
+                if (!res.ok) {
+                    box.textContent = 'Error: HTTP ' + res.status + ' ' + res.statusText;
+                    row.style.display = "flex";
+                    pillOk.classList.add("error");
+                    pillOk.textContent = "ERR";
+                    pillVendor.textContent = "vendor: ?";
+                    pillSigned.textContent = "signed ?";
+                    reqId.textContent = "";
+                    return;
+                }
+
+                const data = await res.json();
+                box.textContent = JSON.stringify(data, null, 2);
+
+                const verified = data.verify && data.verify.watermarked === true;
+                const vendor = data.vendor || (data.verify && data.verify.partner) || "—";
+                const requestId = data.verify && data.verify.requestId || "—";
+
+                row.style.display = "flex";
+                pillOk.classList.remove("error");
+                pillOk.textContent = verified ? "OK" : "WARN";
+                pillVendor.textContent = "vendor: " + vendor;
+                pillSigned.textContent = verified ? "signed ✔" : "unsigned";
+                reqId.textContent = "requestId: " + requestId;
+
+                // after we run a trace, refresh the audit table
+                refreshAudit();
+
+            } catch (err) {
+                box.textContent = 'Request failed: ' + err;
+                row.style.display = "flex";
+                pillOk.classList.add("error");
+                pillOk.textContent = "ERR";
+                pillVendor.textContent = "vendor: ?";
+                pillSigned.textContent = "signed ?";
+                reqId.textContent = "";
+            }
+        });
+
+        // load audit table on first load too
+        refreshAudit();
+
+    })();
+</script>
+
+</body>
+</html>

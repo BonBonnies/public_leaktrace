@@ -1,0 +1,7 @@
+leaktrace:
+  home: ${user.home}/.leaktrace
+  keys-dir: ${leaktrace.home}/keys
+  receipts-file: ${leaktrace.home}/receipts.jsonl
+  admin-key: ${LEAKTRACE_ADMIN_KEY:dev-admin-key}
+  demo-base-url: http://localhost:8080
+  watermark-version: 1
